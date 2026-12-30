@@ -1,4 +1,4 @@
-# Projeto Itália — versão 0.1
+# Projeto Itália — versão 2.0
 
 PWA instalável para Android, com cronômetro de jejum, metas configuráveis, histórico local, XP e mensagens sarcásticas.
 
@@ -13,8 +13,13 @@ PWA instalável para Android, com cronômetro de jejum, metas configuráveis, hi
 - Os dados ficam no armazenamento local do navegador (`localStorage`).
 - Limpar os dados do navegador pode apagar o histórico. Faça backup antes de trocar de aparelho.
 
-## Limitações da versão 0.1
+## Limitações da versão 2.0
 - Notificações em segundo plano ainda não implementadas.
 - O cronômetro calcula o tempo pela hora do aparelho e continua contando ao reabrir.
 - A sequência de dias é uma contagem simples de metas concluídas em dias diferentes; será refinada em versões futuras.
 - Este app não oferece orientação médica nem recomenda duração de jejum.
+
+## Mudanças na 2.0
+- Corrigidos os erros de sintaxe que impediam o app de funcionar; frases do cronômetro recriadas.
+- Corrigidos: primeiro uso, históricos, restaurar backup, sequência de dias e modo offline.
+- A primeira pesagem não é mais criada automaticamente.
