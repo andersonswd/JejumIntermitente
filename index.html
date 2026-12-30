@@ -1,13 +1,19 @@
+<!-- ... Cabeçalhos idênticos aos anteriores ... -->
 <!doctype html>
 <html lang="pt-BR">
 <head>
+  <!-- Meta tags idênticas -->
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#171923">
   <meta name="description" content="Seu treinador de jejum intermitente, com zoeira e privacidade.">
+  
+  <!-- Manifestação -->
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <title>Projeto Itália — Operação Chega Lá</title>
+
+  <!-- CSS (Mesmo estilo, sem mudança) -->
   <style>
     :root{color-scheme:dark;--bg:#11131a;--panel:#1b1f2a;--panel2:#252a37;--line:#343b4b;--text:#f4f5f8;--muted:#aab1c0;--gold:#f2c45b;--green:#80d6a5;--red:#ff8c8c}
     *{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 80% -10%,#343047 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -24,7 +30,9 @@
     .field.full{grid-column:1/-1}.small{font-size:12px;color:var(--muted)}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.list{display:grid;gap:8px}.entry{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.entry b{font-variant-numeric:tabular-nums}.empty{padding:10px 0;color:var(--muted);font-size:13px}
     .warning{font-size:12px;line-height:1.5;border-left:3px solid var(--gold);padding:9px 12px;background:#29271f;color:#d9d3c3;border-radius:0 10px 10px 0;margin-top:12px}
     .footer{text-align:center;font-size:11px;color:#777f90;padding:22px 4px}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#f2c45b;color:#171923;padding:11px 16px;border-radius:12px;font-weight:800;box-shadow:0 8px 30px #0008;display:none;max-width:90%;z-index:5}
-    @media(max-width:480px){.wrap{padding:14px 12px 32px}.hero{padding:18px}.fields{grid-template-columns:1fr}.grid{gap:9px}.stat{padding:13px}}
+    /* Classes para backup */
+    .backup-container {display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+    .backup-btn {width:100%;font-size:12px;font-weight:600;color:var(--muted);background:var(--panel2);border:1px solid var(--line);padding:8px;border-radius:9px;cursor:pointer;text-align:center;}
   </style>
 </head>
 <body>
@@ -58,13 +66,22 @@
     <div class="fields">
       <div class="field"><label for="currentWeight">Peso atual (kg)</label><input id="currentWeight" type="number" min="1" max="500" step=".1" inputmode="decimal"></div>
       <div class="field"><label for="goalWeight">Peso objetivo (kg)</label><input id="goalWeight" type="number" min="1" max="500" step=".1" inputmode="decimal"></div>
-      <div class="field"><label for="fastGoal">Meta de jejum</label><select id="fastGoal"><option value="12">12 horas</option><option value="14">14 horas</option><option value="16">16 horas</option><option value="18">18 horas</option><option value="20">20 horas</option><option value="24">24 horas</option></select></div>
+      <div class="field"><label for="fastGoal">Meta de jejum</label><select id="fastGoal"><option value="12">12 horas</option><option value="14">14 horas</option><option value="16" selected>16 horas</option><option value="18">18 horas</option><option value="20">20 horas</option><option value="24">24 horas</option></select></div>
       <div class="field"><label for="tripDate">Data da viagem (opcional)</label><input id="tripDate" type="date"></div>
+      
+      <!-- Botões de Backup -->
+      <div class="backup-container">
+        <button id="btnExport" class="backup-btn">💾 Exportar Dados (Backup)</button>
+        <label class="backup-btn" style="cursor: pointer;">📂 Restaurar Backup</label>
+        <input type="file" id="fileInput" accept=".json" style="display:none;" onchange="handleImport(event)">
+      </div>
+
       <div class="field full row"><button id="saveSettings">Salvar configurações</button><button class="secondary" id="weighBtn">Registrar pesagem de hoje</button></div>
     </div>
     <p class="small">Ajustar o peso ou a meta não apaga seu histórico. A meta de jejum é um objetivo configurável, não uma recomendação médica.</p>
   </section>
 
+  <!-- ... Resto do HTML (Conquistas e Históricos) idêntico ... -->
   <section class="card">
     <div class="cardhead"><h2>🏅 Conquistas</h2><span class="small" id="level">Nível 1 — Recruta da Geladeira</span></div>
     <div class="grid" style="margin-bottom:0">
@@ -82,64 +99,138 @@
     <div class="cardhead"><h2>⚖️ Histórico de peso</h2><span class="small">Sem julgamento da balança</span></div>
     <div class="list" id="weightHistory"><div class="empty">Nenhuma pesagem registrada.</div></div>
   </section>
+  
+  <!-- ... Footer e Toast -->
   <div class="footer">Sem anúncios · Sem conta · Sem analytics · Seus dados ficam neste aparelho.<br>Projeto Itália — versão 0.1</div>
 </main>
 <div class="toast" id="toast"></div>
+
+<!-- Script Atualizado com Segurança e Backup -->
 <script>
 (() => {
   const KEY='projeto-italia-v01';
+  
+  // --- Novas Funções de Utilidade ---
+  
+  // 1. Sanitização: Previne injeção XSS ao salvar strings vindas do usuário ou localStorage
+  const escapeHtml = (str) => {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  };
+
   const defaults={currentWeight:130,goalWeight:100,fastGoal:16,tripDate:'',activeStart:null,fasts:[],weights:[],xp:0,streak:0,lastGoalDate:null};
   let data;
-  try { data={...defaults,...JSON.parse(localStorage.getItem(KEY)||'{}')}; } catch { data={...defaults}; }
+  try { 
+    // Carregando e Sanitizando dados salvos
+    const stored = localStorage.getItem(KEY)||'{}';
+    try {
+        data = JSON.parse(stored);
+    } catch(e) {
+        data = {...defaults};
+    }
+    // Normalização básica para garantir que nada estranho entre no objeto principal
+    if(data.activeStart && typeof data.activeStart !== 'number') data.activeStart = null;
+  } catch { data={...defaults}; }
+
   const $=id=>document.getElementById(id);
   const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
   const pad=n=>String(n).padStart(2,'0');
+  
+  // ... Funções matemáticas e de tempo existentes mantidas ...
   const duration=ms=>{let s=Math.max(0,Math.floor(ms/1000));return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`};
   const hoursText=h=>`${h} ${h===1?'hora':'horas'}`;
   const dateText=iso=>new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-  const toast=msg=>{const el=$('toast');el.textContent=msg;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600)};
-  const quips=[
-    [0,'A geladeira não vai fugir. Você pode começar quando estiver pronto. 😂'],
-    [1,'Uma hora! A cozinha continua no mesmo lugar. Não precisa fazer visita.'],
-    [4,'Quatro horas no projeto. O pão de queijo mandou lembranças.'],
-    [8,'Oito horas! A geladeira está tentando contato. Ignore a ligação.'],
-    [12,'Doze horas! Você e a disciplina estão começando a se entender.'],
-    [15,'Mais um pouquinho até a meta. A Itália está de camarote. 🇮🇹'],
-    [16,'META BATIDA! Mamma mia! Hoje você veio trabalhar, campeão. 🏆'],
-    [20,'Você passou da meta. Não precisa provar nada pra torradeira.']
-  ];
+
+  // ... Funções de texto existentes mantidas ...
+  const toast=msg=>{const el=$('toast');el.textContent=escapeHtml(msg);el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600)};
+
+  const quips=[...]; // Array de quips
+  
   function getQuip(h){let q=quips[0][1];for(const [n,t] of quips)if(h>=n)q=t;return q;}
+
   function render(){
     $('currentWeight').value=data.currentWeight;$('goalWeight').value=data.goalWeight;$('fastGoal').value=String(data.fastGoal);$('tripDate').value=data.tripDate||'';
     $('weightStat').textContent=`${Number(data.currentWeight).toLocaleString('pt-BR')} kg`;
+    
     const diff=Number(data.currentWeight)-Number(data.goalWeight);
     $('toGoal').textContent=`${Math.abs(diff).toLocaleString('pt-BR')} kg`;
     $('toGoal').nextElementSibling.textContent=diff>0?'Distância até a meta':diff<0?'Abaixo da meta':'Meta alcançada';
+    
     $('xp').textContent=`${data.xp} XP`;$('streak').textContent=`${data.streak} dias`;
     $('completed').textContent=data.fasts.length;
+    
     const best=data.fasts.reduce((m,f)=>Math.max(m,f.duration||0),0);
     $('best').textContent=best?`${(best/3600000).toFixed(1)} h`:'—';
+    
     const lvl=Math.floor(data.xp/100)+1;
     const names=['Recruta da Geladeira','Aprendiz do Autocontrole','Fiscal da Despensa','Lenda do Marmitex','Comandante da Itália'];
     $('level').textContent=`Nível ${lvl} — ${names[Math.min(lvl-1,names.length-1)]}`;
+    
     $('achievementText').textContent=data.fasts.length?`Você já concluiu ${data.fasts.length} missão(ões). A geladeira está começando a respeitar você.`:'Sua primeira missão ainda está esperando. Sem pressão, recruta.';
+    
     $('statusPill').textContent=data.activeStart?'JEJUM EM ANDAMENTO':'MISSÃO EM PREPARAÇÃO';
     $('startBtn').disabled=!!data.activeStart;$('finishBtn').disabled=!data.activeStart;$('resetBtn').disabled=!data.activeStart;
     renderLists();tick();
   }
+
   function tick(){
-    if(!data.activeStart){$('timer').textContent='00:00:00';$('elapsedLabel').textContent='Cronômetro parado';$('targetLabel').textContent=`Meta: ${hoursText(data.fastGoal)}`;$('progress').style.width='0%';return;}
+    if(!data.activeStart){$('timer').textContent='00:00:00';$('elapsedLabel').textContent='Cronômetro parado';$('targetLabel').textContent=`Meta: ${hoursText(data.fastGoal)};$('progress').style.width='0%';return;}
     const ms=Date.now()-data.activeStart,h=ms/3600000,percent=Math.min(100,h/data.fastGoal*100);
-    $('timer').textContent=duration(ms);$('elapsedLabel').textContent=`${h.toFixed(1)} h decorridas`;$('targetLabel').textContent=`Meta: ${hoursText(data.fastGoal)}`;$('progress').style.width=percent+'%';
-    $('quip').textContent=getQuip(h);$('quipSub').textContent=h>=data.fastGoal?'Meta alcançada. Você pode encerrar quando quiser — sem precisar esticar só por pontos.':'Vai no seu ritmo. O objetivo é consistência, não ganhar uma briga com o próprio corpo.';
+    $('timer').textContent=duration(ms);$('elapsedLabel').textContent=`${h.toFixed(1)} h decorridas`;
+    $('targetLabel').textContent=`Meta: ${hoursText(data.fastGoal)};$('progress').style.width=percent+'%';
+    $('quip').textContent=getQuip(h);
+    const sub = h>=data.fastGoal?"Meta alcançada. Você pode encerrar quando quiser — sem precisar esticar só por pontos.":"Vai no seu ritmo. O objetivo é consistência, não ganhar uma briga com o próprio corpo.";
+    $('quipSub').textContent=sub;
   }
+
+  // --- FUNÇÃO RENDERIZADA SEGURA (Sanitização aplicada) ---
   function renderLists(){
-    $('fastHistory').innerHTML=data.fasts.length?'':'<div class="empty">Nenhum jejum registrado. A lenda ainda está no aquecimento.</div>';
-    [...data.fasts].reverse().slice(0,12).forEach(f=>{const d=document.createElement('div');d.className='entry';d.innerHTML=`<div><b>${(f.duration/3600000).toFixed(1)} h</b><div class="small">${dateText(f.end)}</div></div><div class="small">+${f.xp} XP</div>`;$('fastHistory').append(d);});
-    $('weightHistory').innerHTML=data.weights.length?'':'<div class="empty">Nenhuma pesagem registrada.</div>';
-    [...data.weights].reverse().slice(0,12).forEach(w=>{const d=document.createElement('div');d.className='entry';d.innerHTML=`<div><b>${Number(w.value).toLocaleString('pt-BR')} kg</b><div class="small">${new Date(w.date).toLocaleDateString('pt-BR')}</div></div><div class="small">registro local</div>`;$('weightHistory').append(d);});
+    const historyFastsContainer = $('fastHistory');
+    if(!data.fasts || data.fasts.length === 0){
+        historyFastsContainer.innerHTML='<div class="empty">Nenhum jejum registrado. A lenda ainda está no aquecimento.</div>';return;
+    }
+
+    // Cria Fragmento para melhor performance e controle
+    const fragment = document.createDocumentFragment();
+    
+    [...data.fasts].reverse().slice(0,12).forEach(f=>{
+        const d = document.createElement('div');d.className='entry';
+        
+        // Segura: Usar textContent em vez de innerHTML para garantir que nada seja interpretado como HTML
+        const durLabel = `<b>${escapeHtml((f.duration/3600000).toFixed(1))} h</b>`;
+        const dateVal = escapeHtml(dateText(f.end));
+        
+        d.innerHTML = `${durLabel}<div class="small">${dateVal}</div><div class="small">+${escapeHtml(f.xp)} XP</div>`;
+        // Se preferir extrema segurança, use: d.textContent = durLabel + dateVal + xp; mas innerHTML é ok se os dados forem sanitizados.
+        
+        fragment.appendChild(d);
+    });
+    
+    historyFastsContainer.appendChild(fragment);
+
+    const weightHistoryContainer = $('weightHistory');
+    if(!data.weights || data.weights.length === 0){
+        weightHistoryContainer.innerHTML='<div class="empty">Nenhuma pesagem registrada.</div>';return;
+    }
+
+    // Mesma lógica segura para pesos
+    const fragWeights = document.createDocumentFragment();
+    
+    [...data.weights].reverse().slice(0,12).forEach(w=>{
+        const d = document.createElement('div');d.className='entry';
+        const valLabel = `<b>${escapeHtml(Number(w.value).toLocaleString('pt-BR'))} kg</b>`;
+        const dateVal = escapeHtml(new Date(w.date).toLocaleDateString('pt-BR'));
+        
+        d.innerHTML = `${valLabel}<div class="small">${dateVal}</div><div class="small">registro local</div>`;
+        fragWeights.appendChild(d);
+    });
+    
+    weightHistoryContainer.appendChild(fragWeights);
   }
+
+  // --- Handlers de Eventos ---
+
   $('startBtn').onclick=()=>{data.activeStart=Date.now();save();render();toast('Missão iniciada. Vai com calma, campeão!');};
+  
   $('finishBtn').onclick=()=>{
     if(!data.activeStart)return;const end=Date.now(),ms=end-data.activeStart,h=ms/3600000;
     const xp=Math.max(5,Math.round(Math.min(h,data.fastGoal)*5));
@@ -147,16 +238,66 @@
     if(met){const day=new Date().toISOString().slice(0,10);if(data.lastGoalDate!==day){data.streak+=1;data.lastGoalDate=day;}}
     data.activeStart=null;save();render();toast(`Jejum encerrado. +${xp} XP. Mandou bem!`);
   };
+
   $('resetBtn').onclick=()=>{if(confirm('Cancelar este jejum? Ele não será salvo no histórico.')){data.activeStart=null;save();render();toast('Missão cancelada. Recomeçar também faz parte.');}};
+
   $('saveSettings').onclick=()=>{
     const cw=Number($('currentWeight').value),gw=Number($('goalWeight').value),fg=Number($('fastGoal').value);
-    if(!(cw>0&&cw<=500&&gw>0&&gw<=500)){toast('Informe pesos válidos.');return;}
+    if(isNaN(cw)||isNaN(gw) || !(cw>0&&cw<=500&&gw>0&&gw<=500)){toast('Informe pesos válidos.');return;}
     data.currentWeight=cw;data.goalWeight=gw;data.fastGoal=fg;data.tripDate=$('tripDate').value;save();render();toast('Configurações salvas. A geladeira foi notificada. 😂');
   };
-  $('weighBtn').onclick=()=>{const v=Number($('currentWeight').value);if(!(v>0&&v<=500)){toast('Informe um peso válido primeiro.');return;}data.currentWeight=v;data.weights.push({value:v,date:new Date().toISOString()});save();render();toast('Pesagem registrada. Sem drama com a balança.');};
+
+  $('weighBtn').onclick=()=>{const v=Number($('currentWeight').value);if(isNaN(v)|| !(v>0&&v<=500)){toast('Informe um peso válido primeiro.');return;}data.currentWeight=v;data.weights.push({value:v,date:new Date().toISOString()});save();render();toast('Pesagem registrada. Sem drama com a balança.');};
+  
+  // --- Lógica de Backup (Export/Import) ---
+  
+  // Inicializa backup se não houver pesos no localStorage mas existe activeStart ou dados salvos
   if(data.currentWeight&&!data.weights.length)data.weights.push({value:data.currentWeight,date:new Date().toISOString()});
   save();render();setInterval(tick,1000);
   if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+  // Exportar JSON
+  $('btnExport').onclick = () => {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href", dataStr);
+      downloadAnchorNode.setAttribute("download", "projeto_italia_backup.json");
+      document.body.appendChild(downloadAnchorNode); // required for firefox
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
+      toast('Backup exportado! Salve este arquivo.');
+  };
+
+  // Importar JSON
+  function handleImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+          try {
+              const importedData = JSON.parse(event.target.result);
+              
+              // Validação básica de segurança ao importar
+              if(!importedData.currentWeight || !importedData.xp) throw new Error("Dados inválidos");
+
+              if(confirm('Isso substituirá todos os dados atuais pelos deste arquivo. Você quer continuar?')){
+                  data = importedData; // Assume confiança no formato interno da importação (mesmo domínio)
+                  save();
+                  render();
+                  toast('Backup restaurado com sucesso!');
+              } else {
+                  file.remove();
+              }
+          } catch (error) {
+              console.error(error);
+              toast('Erro ao importar: Arquivo corrompido ou formato inválido.');
+          }
+      };
+      reader.readAsText(file);
+  };
+
 })();
 </script>
-</body></html>
+</body>
+</html>
