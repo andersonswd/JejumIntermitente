@@ -1,0 +1,17 @@
+{
+  "name": "Projeto Itália — Operação Chega Lá",
+  "short_name": "Projeto Itália",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#11131a",
+  "theme_color": "#171923",
+  "description": "Treinador de jejum com zoeira e privacidade.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
