@@ -1,26 +1,17 @@
-
-// js/ui.js - Interface do usuário
-import { 
-  defaults as DEFAULTS, saveData, loadData, dayKey, currentStreak, formatJeuDuration, escapeHtml, showToast, exportFullData 
-} from './storage-core.js'; // ⚠️ IMPORTANTE: Use o arquivo consolidado acima
-
-
 // js/ui.js - Interface do usuário, botões e inicialização
-
-import { 
-  defaults, 
-  saveData, 
-  loadData, 
-  dayKey, 
-  currentStreak, 
-  normalize,
+import {
+  saveData,
+  loadData,
+  dayKey,
+  currentStreak,
+  normalizeData,
   showToast,
-  escapeHtml 
+  escapeHtml,
+  formatJeuDuration,
 } from './storage.js';
+import { getQuip, hoursText, dateText, formatWeight } from './quips.js';
 
-import { getQuip, hoursText, dateText } from './quips.js';
-
-const STORAGE_KEY = 'projeto-italia-v01';
+let data; // estado do app, usado por todos os botões
 
 // --- Seleção de Elementos da Interface ---
 export function selectAllElements() {
@@ -120,6 +111,7 @@ export function renderFastHistory(data) {
     return;
   }
   
+  container.innerHTML = '';
   const fragment = document.createDocumentFragment();
   
   // Itera de trás para frente (mais recente primeiro), máximo 12 itens
@@ -127,7 +119,7 @@ export function renderFastHistory(data) {
     const d = document.createElement('div');
     d.className = 'entry';
     
-    const durLabel = `<b>${escapeHtml(formatJeuDuration(f.duration))}</b>`;
+    const durLabel = `<b>${escapeHtml(`${(f.duration / 3600000).toFixed(1)} h`)}</b>`;
     const dateVal = escapeHtml(dateText(f.end));
     
     d.innerHTML = `${durLabel}<div class="small">${dateVal}</div><div class="small">+${escapeHtml(f.xp)} XP</div>`;
@@ -148,6 +140,7 @@ export function renderWeightHistory(data) {
     return;
   }
   
+  container.innerHTML = '';
   const fragment = document.createDocumentFragment();
   
   [...data.weights].reverse().slice(0,12).forEach(w => {
@@ -182,7 +175,7 @@ export function renderTimer(data) {
   const h = ms/3600000;
   const percent = Math.min(100, h/data.fastGoal*100);
   
-  el.timer.textContent = formatJeuDuration(ms).split(' ')[0]; // Mantém formato do timer original (HH:MM:SS)
+  el.timer.textContent = formatJeuDuration(ms);
   el.elapsedLabel.textContent = `${h.toFixed(1)} h decorridas`;
   el.targetLabel.textContent = `Meta: ${hoursText(data.fastGoal)}`;
   el.progress.style.width = percent + '%';
@@ -211,6 +204,8 @@ export function setupEventHandlers() {
     data.activeStart = Date.now();
     saveData(data);
     renderUI(data);
+    renderFastHistory(data);
+    renderWeightHistory(data);
     renderTimer(data);
     showToast('Missão iniciada. Vai com calma, campeão!');
   };
@@ -238,6 +233,8 @@ export function setupEventHandlers() {
     data.activeStart = null;
     saveData(data);
     renderUI(data);
+    renderFastHistory(data);
+    renderWeightHistory(data);
     renderTimer(data);
     showToast(`Jejum encerrado. +${xp} XP. Mandou bem!`);
   };
@@ -248,6 +245,8 @@ export function setupEventHandlers() {
       data.activeStart = null;
       saveData(data);
       renderUI(data);
+      renderFastHistory(data);
+      renderWeightHistory(data);
       renderTimer(data);
       showToast('Missão cancelada. Recomeçar também faz parte.');
     }
@@ -269,6 +268,8 @@ export function setupEventHandlers() {
     data.tripDate = document.getElementById('tripDate').value;
     saveData(data);
     renderUI(data);
+    renderFastHistory(data);
+    renderWeightHistory(data);
     showToast('Configurações salvas. A geladeira foi notificada. 😂');
   };
 
@@ -283,6 +284,8 @@ export function setupEventHandlers() {
     data.weights.push({ value: v, date: new Date().toISOString() });
     saveData(data);
     renderUI(data);
+    renderFastHistory(data);
+    renderWeightHistory(data);
     showToast('Pesagem registrada. Sem drama com a balança.');
   };
 
@@ -321,9 +324,11 @@ function handleImport(e) {
       if (!importedData || !importedData.currentWeight || !Array.isArray(importedData.fasts)) throw new Error("Dados inválidos");
 
       if (confirm('Isso substituirá todos os dados atuais pelos deste arquivo. Você quer continuar?')) {
-        data = normalize(importedData);
+        data = normalizeData(importedData);
         saveData(data);
         renderUI(data);
+        renderFastHistory(data);
+        renderWeightHistory(data);
         showToast('Backup restaurado com sucesso!');
       }
     } catch (error) {
@@ -339,12 +344,11 @@ function handleImport(e) {
  * Função principal de inicialização do app (Ponto de entrada)
  */
 export function initApp() {
-  let data;
   try {
     data = loadData();
   } catch (error) {
     console.error('Erro ao carregar dados:', error);
-    data = loadData(); // Tenta novamente em caso de erro
+    data = normalizeData(null);
   }
 
   // Renderiza tudo no carregamento
@@ -354,6 +358,10 @@ export function initApp() {
   renderTimer(data);
   
   setupEventHandlers();
+  setInterval(() => renderTimer(data), 1000);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 }
 
 // Inicializa o app automaticamente quando HTML carrega

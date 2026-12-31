@@ -1,7 +1,7 @@
 /* sw.js - Otimizado */
 
 // Variável que pode ser alterada em produção para forçar atualização de cache
-const CACHE_VERSION = 'v3'; // Atualizado: v2 → v3 (adicionado logic.js)
+const CACHE_VERSION = 'v4'; // Atualizado: v2 → v3 (adicionado logic.js)
 const CACHE = 'projeto-italia-' + CACHE_VERSION;
 
 const FILES = [
@@ -9,7 +9,10 @@ const FILES = [
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  './css/style.css' // Adicionado anteriormente, manter
+  './css/style.css',
+  './js/ui.js',
+  './js/storage.js',
+  './js/quips.js'
 ];
 
 self.addEventListener('install', e => {

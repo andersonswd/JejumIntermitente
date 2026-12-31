@@ -30,8 +30,10 @@ export function escapeHtml(str) {
 }
 
 /** Normaliza dados vindos do localStorage */
-export function normalizeData(raw) {
-  const d = { ...defaults };
+export function normalizeData(input) {
+  const raw = input && typeof input === 'object' ? input : {};
+  const d = { ...defaults, fasts: [], weights: [] };
+  if (typeof raw.tripDate === 'string') d.tripDate = raw.tripDate;
   
   // Filtrar arrays (apenas objetos válidos)
   if (Array.isArray(raw.fasts)) d.fasts = raw.fasts.filter(f => f && typeof f === 'object');
@@ -49,7 +51,9 @@ export function normalizeData(raw) {
   d.activeStart = (typeof raw.activeStart === 'number') ? raw.activeStart : null;
 
   // lastGoalDate YYYY-MM-DD
-  if (raw.lastGoalDate) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw.lastGoalDate)) {
+    d.lastGoalDate = raw.lastGoalDate;
+  } else if (raw.lastGoalDate) {
     try { const parsed = new Date(raw.lastGoalDate); 
         d.lastGoalDate = isNaN(parsed.getTime()) ? null : `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;
     } catch { d.lastGoalDate = null; }
@@ -71,12 +75,8 @@ export function loadData() {
 
 /** Cálculo de streak baseado na última data completada */
 export function currentStreak(data) {
-  if (!data.lastGoalDate) return data.streak || 0;
-  const last = new Date(data.lastGoalDate);
-  const today = dayKey(0); // Data chave atual
-  // Se a última meta foi hoje ou ontem, conta como streak ativo (dependendo da lógica do app)
-  // Ajuste fino conforme necessidade de business logic específico:
-  return data.streak || 0; 
+  // Só vale se a última meta foi hoje ou ontem
+  return data.lastGoalDate >= dayKey(-1) ? data.streak : 0;
 }
 
 /** Mostrar Toast */
@@ -85,8 +85,8 @@ export function showToast(msg, duration = 2600) {
   if (!toastEl) return;
   toastEl.textContent = msg;
   toastEl.style.display = 'block';
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => toastEl.style.display = 'none', duration);
+  clearTimeout(showToast.t);
+  showToast.t = setTimeout(() => toastEl.style.display = 'none', duration);
 }
 
 /** Exportar Dados (Backup JSON) */
