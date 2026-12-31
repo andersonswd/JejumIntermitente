@@ -8,7 +8,8 @@ const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon.svg'
+  './icon.svg',
+  './css/style.css' // Adicionado: CSS separado deve ser cacheado
 ];
 
 self.addEventListener('install', e => {
@@ -21,9 +22,7 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys => {
       return Promise.all(
-        keys
-          .filter(k => k.startsWith('projeto-italia') && k !== CACHE)
-          .map(k => caches.delete(k))
+        keys.filter(k => k.startsWith('projeto-italia') && k !== CACHE).map(k => caches.delete(k))
       );
     })
   );

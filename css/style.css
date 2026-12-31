@@ -1,0 +1,74 @@
+:root {
+  color-scheme: dark;
+  --bg: #11131a;
+  --panel: #1b1f2a;
+  --panel2: #252a37;
+  --line: #343b4b;
+  --text: #f4f5f8;
+  --muted: #aab1c0;
+  --gold: #f2c45b;
+  --green: #80d6a5;
+  --red: #ff8c8c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at 80% -10%, #343047 0, transparent 35%), var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.wrap { max-width: 760px; margin: auto; padding: 18px 16px 42px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 0 18px; }
+.brand { font-weight: 850; letter-spacing: .08em; font-size: 12px; color: var(--muted); } 
+.pill { border: 1px solid #4d583f; color: var(--green); border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+h1 { font-size: clamp(28px, 7vw, 42px); line-height: 1.02; margin: 10px 0 8px; letter-spacing: -.04em; } 
+h2 { font-size: 18px; margin: 0 0 12px; }
+p { margin: 8px 0; color: var(--muted); }
+
+.hero { background: linear-gradient(145deg, #222637, #171b25); border: 1px solid var(--line); border-radius: 24px; padding: 22px; box-shadow: 0 18px 55px #0005; }
+.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--gold); } 
+.timer { font-size: clamp(42px, 12vw, 68px); font-variant-numeric: tabular-nums; font-weight: 850; letter-spacing: -.055em; margin: 10px 0 0; }
+.subline { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.track { height: 9px; background: #3a4050; border-radius: 20px; overflow: hidden; margin: 12px 0 8px; }
+.fill { height: 100%; width: 0; background: linear-gradient(90deg, #d9a83d, #f8d77d); border-radius: 20px; transition: width .3s; }
+
+.quip { font-weight: 750; font-size: 17px; margin: 18px 0 5px; color: #fff; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+button, select, input { font: inherit; } 
+button { border: 0; border-radius: 13px; padding: 12px 16px; font-weight: 800; cursor: pointer; background: var(--gold); color: #171923; }
+button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+button.danger { background: #442b32; color: #ffc0c0; border: 1px solid #71414b; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+.stat, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+.stat strong { display: block; color: var(--gold); font-size: 25px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+
+.card { margin-top: 14px; }
+.cardhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.field label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.field input, .field select { width: 100%; background: #11151e; color: var(--text); border: 1px solid var(--line); border-radius: 11px; padding: 11px; min-width: 0; }
+.field.full { grid-column: 1/-1; }
+.small { font-size: 12px; color: var(--muted); }
+
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.list { display: grid; gap: 8px; }
+.entry { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.entry:last-child { border: 0; }
+.entry b { font-variant-numeric: tabular-nums; }
+
+.empty { padding: 10px 0; color: var(--muted); font-size: 13px; }
+.warning { font-size: 12px; line-height: 1.5; border-left: 3px solid var(--gold); padding: 9px 12px; background: #29271f; color: #d9d3c3; border-radius: 0 10px 10px 0; margin-top: 12px; }
+
+.footer { text-align: center; font-size: 11px; color: #777f90; padding: 22px 4px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #f2c45b; color: #171923; padding: 11px 16px; border-radius: 12px; font-weight: 800; box-shadow: 0 8px 30px #0008; display: none; max-width: 90%; z-index: 5; }
+
+/* Classes para backup */
+.backup-container { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.backup-btn { width: 100%; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--panel2); border: 1px solid var(--line); padding: 8px; border-radius: 9px; cursor: pointer; text-align: center; }
