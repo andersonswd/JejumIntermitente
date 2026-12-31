@@ -1,0 +1,14 @@
+{
+  "name": "projeto-italia",
+  "version": "2.0",
+  "description": "PWA Jejum Intermitente",
+  "main": "index.html",
+  "scripts": {
+    "lint": "eslint . --ext js,html",
+    "format": "prettier --write \"*.{js,html,json}\""
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "prettier": "^3.2.5"
+  }
+}

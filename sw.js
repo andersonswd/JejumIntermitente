@@ -2,31 +2,46 @@
 
 // Variável que pode ser alterada em produção para forçar atualização de cache
 const CACHE_VERSION = 'v2'; 
-const CACHE='projeto-italia-' + CACHE_VERSION;
+const CACHE = 'projeto-italia-' + CACHE_VERSION;
 
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+const FILES = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg'
+];
 
-self.addEventListener('install',e=>{
+self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(FILES)).catch(()=>null)
-  )
+    caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => null)
+  );
 });
 
-self.addEventListener('activate',e=>{
+self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys => {
-      return Promise.all(keys.filter(k => k.startsWith('projeto-italia') && k !== CACHE).map(k => caches.delete(k)))
+      return Promise.all(
+        keys
+          .filter(k => k.startsWith('projeto-italia') && k !== CACHE)
+          .map(k => caches.delete(k))
+      );
     })
-  )
+  );
 });
 
 // Rede primeiro: pega atualizações quando online e usa o cache quando offline
-self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET') return;
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  
   e.respondWith(
-    fetch(e.request).then(res=>{
-      if(res.ok){const copy=res.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,copy)));}
+    fetch(e.request).then(res => {
+      if (res.ok) {
+        const copy = res.clone();
+        e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)));
+      }
       return res;
-    }).catch(()=>caches.match(e.request).then(hit=>hit||(e.request.mode==='navigate'?caches.match('./index.html'):Response.error())))
+    }).catch(() => 
+      caches.match(e.request).then(hit => hit || (e.request.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
+    )
   );
 });
