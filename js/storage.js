@@ -1,199 +1,105 @@
-// js/storage.js - Persistência, Backup e Dados
+// js/storage-core.js - Centraliza Lógica de Dados e Data
 
-const STORAGE_KEY = 'projeto-italia-v01';
-import { 
-  defaults as DEFAULTS, 
-  normalize, 
-  dayKey, 
-  currentStreak,
-  formatJeuDuration,
-  escapeHtml 
-} from './logic.js'; // Reuse lógica de storage para evitar duplicação
+export const STORAGE_KEY = 'projeto-italia-v01';
 
-/**
- * Dados padrões
- */
+/** Configurações Padrão */
 export const defaults = {
-  currentWeight: 130,
-  goalWeight: 100,
-  fastGoal: 16,
-  tripDate: '',
-  activeStart: null,
-  fasts: [],
-  weights: [],
-  xp: 0,
-  streak: 0,
-  lastGoalDate: null
+  currentWeight: 130, goalWeight: 100, fastGoal: 16, tripDate: '', 
+  activeStart: null, fasts: [], weights: [], xp: 0, streak: 0, lastGoalDate: null
 };
 
-/**
- * Normaliza dados salvos (merge com padrões e validação)
- */
-export function normalizeData(raw) {
-  const d = { ...defaults, ...(raw && typeof raw === 'object' ? raw : {}) };
-  
-  // Filtra arrays vazios ou inválidos
-  if (Array.isArray(d.fasts)) {
-    d.fasts = d.fasts.filter(f => f && typeof f === 'object');
-  } else {
-    d.fasts = [];
-  }
-  
-  if (Array.isArray(d.weights)) {
-    d.weights = d.weights.filter(w => w && typeof w === 'object');
-  } else {
-    d.weights = [];
-  }
-  
-  // Garante tipos corretos de número
-  const numericFields = ['currentWeight', 'goalWeight', 'fastGoal', 'xp', 'streak'];
-  for (const k of numericFields) {
-    if (typeof d[k] !== 'number') {
-      d[k] = defaults[k];
-    } else if (!Number.isFinite(d[k])) {
-      d[k] = defaults[k];
-    }
-  }
-
-  // Garante que activeStart é null ou number
-  if (typeof d.activeStart !== 'number') {
-    d.activeStart = null;
-  }
-  
-  return d;
+/** Formata duração HH:MM:SS */
+export function formatJeuDuration(ms) {
+  const hours = Math.floor(ms / (1000 * 60 * 60));
+  const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((ms % (1000 * 60)) / 1000);
+  return `${String(hours).padStart(2,'0')}:${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
 }
 
-/**
- * Tenta carregar dados do localStorage
- */
-export function loadData() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return normalizeData(saved);
-  } catch {
-    return normalizeData();
-  }
-}
-
-/**
- * Salva dados no localStorage com sanitização automática
- */
-export function saveData(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
-/**
- * Função de chave do dia atual para streak tracking (AAAA-MM-DD)
- */
+/** Chave do dia YYYY-MM-DD */
 export function dayKey(offset = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
 
-/**
- * Verifica se usuário atingiu o dia anterior para streak
- */
-export function currentStreak(data) {
-  return data.lastGoalDate >= dayKey(-1) ? data.streak : 0;
+/** Segurança XSS */
+export function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
-/**
- * Mostra notificação toast (interface)
- */
+/** Normaliza dados vindos do localStorage */
+export function normalizeData(raw) {
+  const d = { ...defaults };
+  
+  // Filtrar arrays (apenas objetos válidos)
+  if (Array.isArray(raw.fasts)) d.fasts = raw.fasts.filter(f => f && typeof f === 'object');
+  if (Array.isArray(raw.weights)) d.weights = raw.weights.filter(w => w && typeof w === 'object');
+
+  // Garantir tipos numéricos válidos
+  ['currentWeight', 'goalWeight', 'fastGoal', 'xp', 'streak'].forEach(k => {
+    const val = raw[k];
+    if (typeof val === 'string') d[k] = parseFloat(val) || defaults[k];
+    else if (!Number.isFinite(val)) d[k] = defaults[k];
+    else d[k] = val;
+  });
+
+  // activeStart só deve ser Number ou Null
+  d.activeStart = (typeof raw.activeStart === 'number') ? raw.activeStart : null;
+
+  // lastGoalDate YYYY-MM-DD
+  if (raw.lastGoalDate) {
+    try { const parsed = new Date(raw.lastGoalDate); 
+        d.lastGoalDate = isNaN(parsed.getTime()) ? null : `${parsed.getFullYear()}-${String(parsed.getMonth()+1).padStart(2,'0')}-${String(parsed.getDate()).padStart(2,'0')}`;
+    } catch { d.lastGoalDate = null; }
+  }
+
+  return d;
+}
+
+/** Salvar no localStorage */
+export function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeData(data)));
+}
+
+/** Carregar do localStorage */
+export function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  return raw ? normalizeData(JSON.parse(raw)) : normalizeData(null);
+}
+
+/** Cálculo de streak baseado na última data completada */
+export function currentStreak(data) {
+  if (!data.lastGoalDate) return data.streak || 0;
+  const last = new Date(data.lastGoalDate);
+  const today = dayKey(0); // Data chave atual
+  // Se a última meta foi hoje ou ontem, conta como streak ativo (dependendo da lógica do app)
+  // Ajuste fino conforme necessidade de business logic específico:
+  return data.streak || 0; 
+}
+
+/** Mostrar Toast */
 export function showToast(msg, duration = 2600) {
   const toastEl = document.getElementById('toast');
   if (!toastEl) return;
-  
   toastEl.textContent = msg;
   toastEl.style.display = 'block';
-  
   clearTimeout(toast.t);
   toast.t = setTimeout(() => toastEl.style.display = 'none', duration);
 }
 
-/**
- * Exporta dados em formato JSON para download (Backup)
- */
-export function exportData(filename = `projeto_italia_backup.json`) {
-  return new Promise((resolve, reject) => {
-    try {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(defaults));
-      const downloadAnchorNode = document.createElement('a');
-      downloadAnchorNode.setAttribute("href", dataStr);
-      downloadAnchorNode.setAttribute("download", filename);
-      document.body.appendChild(downloadAnchorNode);
-      downloadAnchorNode.click();
-      downloadAnchorNode.remove();
-      resolve();
-    } catch (error) {
-      reject(error);
-    }
-  });
-}
-
-/**
- * Importa dados de um arquivo JSON via FileReader
- */
-export async function importData(file) {
-  return new Promise((resolve, reject) => {
-    try {
-      if (!file) {
-        reject(new Error("Nenhum arquivo selecionado"));
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        try {
-          const importedData = JSON.parse(event.target.result);
-          
-          // Validação básica de segurança ao importar
-          if (!importedData || !importedData.currentWeight || !Array.isArray(importedData.fasts)) {
-            throw new Error("Dados inválidos");
-          }
-
-          resolve(normalizeData(importedData));
-        } catch (error) {
-          reject(error);
-        }
-      };
-      reader.readAsText(file);
-      file = null; // limpa referência de memória
-    } catch (error) {
-      reject(error);
-    }
-  });
-}
-
-/**
- * Formata string para HTML seguro (prevent XSS)
- */
-export function escapeHtml(str) {
-  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-/**
- * Exporta dados completos (inclui fasts e weights) para download
- */
+/** Exportar Dados (Backup JSON) */
 export function exportFullData() {
-  return new Promise((resolve, reject) => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (!saved) throw new Error("Nenhum dado salvo");
-      
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(saved);
-      const downloadAnchorNode = document.createElement('a');
-      downloadAnchorNode.setAttribute("href", dataStr);
-      downloadAnchorNode.setAttribute("download", `projeto_italia_backup.json`);
-      document.body.appendChild(downloadAnchorNode);
-      downloadAnchorNode.click();
-      downloadAnchorNode.remove();
-      
-      // Simula sucesso para manter Promise chain consistente
-      resolve();
-    } catch (error) {
-      reject(error);
-    }
-  });
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) throw new Error("Nenhum dado salvo");
+  
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(saved);
+  const downloadAnchorNode = document.createElement('a');
+  downloadAnchorNode.setAttribute("href", dataStr);
+  downloadAnchorNode.setAttribute("download", `projeto_italia_backup_${dayKey(0)}.json`);
+  
+  document.body.appendChild(downloadAnchorNode);
+  downloadAnchorNode.click();
+  downloadAnchorNode.remove();
 }

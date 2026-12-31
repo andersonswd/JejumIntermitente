@@ -1,3 +1,10 @@
+
+// js/ui.js - Interface do usuário
+import { 
+  defaults as DEFAULTS, saveData, loadData, dayKey, currentStreak, formatJeuDuration, escapeHtml, showToast, exportFullData 
+} from './storage-core.js'; // ⚠️ IMPORTANTE: Use o arquivo consolidado acima
+
+
 // js/ui.js - Interface do usuário, botões e inicialização
 
 import { 
