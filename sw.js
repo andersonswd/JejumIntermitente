@@ -1,7 +1,7 @@
 /* sw.js - Otimizado */
 
 // Variável que pode ser alterada em produção para forçar atualização de cache
-const CACHE_VERSION = 'v4'; // Atualizado: v2 → v3 (adicionado logic.js)
+const CACHE_VERSION = 'v5'; // Atualizado: v2 → v3 (adicionado logic.js)
 const CACHE = 'projeto-italia-' + CACHE_VERSION;
 
 const FILES = [
