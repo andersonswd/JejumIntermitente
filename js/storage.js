@@ -1,9 +1,17 @@
 // js/storage.js - Persistência, Backup e Dados
 
 const STORAGE_KEY = 'projeto-italia-v01';
+import { 
+  defaults as DEFAULTS, 
+  normalize, 
+  dayKey, 
+  currentStreak,
+  formatJeuDuration,
+  escapeHtml 
+} from './logic.js'; // Reuse lógica de storage para evitar duplicação
 
 /**
- * Dados padrões para inicialização ou merge de dados importados
+ * Dados padrões
  */
 export const defaults = {
   currentWeight: 130,
@@ -20,10 +28,8 @@ export const defaults = {
 
 /**
  * Normaliza dados salvos (merge com padrões e validação)
- * @param {any} raw - Dados brutos do localStorage ou backup
- * @returns {Object} Objeto normalizado seguro
  */
-export function normalize(raw) {
+export function normalizeData(raw) {
   const d = { ...defaults, ...(raw && typeof raw === 'object' ? raw : {}) };
   
   // Filtra arrays vazios ou inválidos
@@ -59,20 +65,18 @@ export function normalize(raw) {
 
 /**
  * Tenta carregar dados do localStorage
- * @returns {Object} Dados normalizados carregados
  */
 export function loadData() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return normalize(saved);
+    return normalizeData(saved);
   } catch {
-    return normalize();
+    return normalizeData();
   }
 }
 
 /**
  * Salva dados no localStorage com sanitização automática
- * @param {Object} data - Dados a serem salvos
  */
 export function saveData(data) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -80,7 +84,6 @@ export function saveData(data) {
 
 /**
  * Função de chave do dia atual para streak tracking (AAAA-MM-DD)
- * @param {number} offset - Dias para adicionar/subtrair (-1 = ontem)
  */
 export function dayKey(offset = 0) {
   const d = new Date();
@@ -96,9 +99,21 @@ export function currentStreak(data) {
 }
 
 /**
+ * Mostra notificação toast (interface)
+ */
+export function showToast(msg, duration = 2600) {
+  const toastEl = document.getElementById('toast');
+  if (!toastEl) return;
+  
+  toastEl.textContent = msg;
+  toastEl.style.display = 'block';
+  
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => toastEl.style.display = 'none', duration);
+}
+
+/**
  * Exporta dados em formato JSON para download (Backup)
- * @param {string} filename - Nome do arquivo de backup
- * @returns {Promise<void>}
  */
 export function exportData(filename = `projeto_italia_backup.json`) {
   return new Promise((resolve, reject) => {
@@ -119,8 +134,6 @@ export function exportData(filename = `projeto_italia_backup.json`) {
 
 /**
  * Importa dados de um arquivo JSON via FileReader
- * @param {File} file - Arquivo selecionado pelo usuário
- * @returns {Promise<any>} Dados importados normalizados ou erro
  */
 export async function importData(file) {
   return new Promise((resolve, reject) => {
@@ -140,7 +153,7 @@ export async function importData(file) {
             throw new Error("Dados inválidos");
           }
 
-          resolve(normalize(importedData));
+          resolve(normalizeData(importedData));
         } catch (error) {
           reject(error);
         }
@@ -161,15 +174,26 @@ export function escapeHtml(str) {
 }
 
 /**
- * Mostra notificação toast (interface)
+ * Exporta dados completos (inclui fasts e weights) para download
  */
-export function showToast(msg, duration = 2600) {
-  const toastEl = document.getElementById('toast');
-  if (!toastEl) return;
-  
-  toastEl.textContent = msg;
-  toastEl.style.display = 'block';
-  
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => toastEl.style.display = 'none', duration);
+export function exportFullData() {
+  return new Promise((resolve, reject) => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) throw new Error("Nenhum dado salvo");
+      
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(saved);
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href", dataStr);
+      downloadAnchorNode.setAttribute("download", `projeto_italia_backup.json`);
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
+      
+      // Simula sucesso para manter Promise chain consistente
+      resolve();
+    } catch (error) {
+      reject(error);
+    }
+  });
 }

@@ -1,7 +1,7 @@
 /* sw.js - Otimizado */
 
 // Variável que pode ser alterada em produção para forçar atualização de cache
-const CACHE_VERSION = 'v2'; 
+const CACHE_VERSION = 'v3'; // Atualizado: v2 → v3 (adicionado logic.js)
 const CACHE = 'projeto-italia-' + CACHE_VERSION;
 
 const FILES = [
@@ -9,7 +9,7 @@ const FILES = [
   './index.html',
   './manifest.webmanifest',
   './icon.svg',
-  './css/style.css' // Adicionado: CSS separado deve ser cacheado
+  './css/style.css' // Adicionado anteriormente, manter
 ];
 
 self.addEventListener('install', e => {
